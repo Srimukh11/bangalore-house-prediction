@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Bangalore Home Price Prediction</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-100 text-gray-800 font-sans">
+
+  <div class="max-w-3xl mx-auto p-6 bg-white mt-10 rounded-lg shadow">
+    <!-- Title section -->
+    <header class="mb-6 text-center">
+      <h1 class="text-4xl font-bold text-gray-900 mb-2">🏠 Bangalore Home Price Prediction</h1>
+      <p class="text-gray-600 text-lg">Estimate the value of your property using machine learning</p>
+    </header>
+
+    <!-- Optional Image -->
+    <div class="mb-6">
+      <img class="rounded-lg shadow-md" src="https://images.unsplash.com/photo-1580587771525-78b9dba3b914?auto=format&fit=crop&w=900&q=80" alt="House">
+    </div>
+
+    <!-- Form -->
+    <form onsubmit="event.preventDefault(); onClickedEstimatePrice();" class="space-y-4">
+      <div>
+        <label for="uiLocations" class="block font-medium">Location</label>
+        <select id="uiLocations" class="w-full p-2 border border-gray-300 rounded">
+          <option>Loading...</option>
+        </select>
+      </div>
+
+      <div>
+        <label for="uiSqft" class="block font-medium">Total Sqft</label>
+        <input id="uiSqft" type="text" placeholder="Enter total sqft"
+               class="w-full p-2 border border-gray-300 rounded">
+      </div>
+
+      <div>
+        <label for="uiBHK" class="block font-medium">BHK</label>
+        <input id="uiBHK" type="text" placeholder="Enter number of bedrooms"
+               class="w-full p-2 border border-gray-300 rounded">
+      </div>
+
+      <div>
+        <label for="uiBathrooms" class="block font-medium">Bathrooms</label>
+        <input id="uiBathrooms" type="text" placeholder="Enter number of bathrooms"
+               class="w-full p-2 border border-gray-300 rounded">
+      </div>
+
+      <div>
+        <button type="submit"
+                class="w-full bg-blue-600 text-white py-2 px-4 rounded hover:bg-blue-700 transition">
+          Predict Price
+        </button>
+      </div>
+
+      <div id="uiEstimatedPrice" class="text-center text-xl font-semibold text-green-600 mt-4"></div>
+    </form>
+  </div>
+
+  <!-- JavaScript -->
+  <script>
+    window.onload = onPageLoad;
+
+    async function onPageLoad() {
+      const locationSelect = document.getElementById("uiLocations");
+      locationSelect.innerHTML = "<option>Loading...</option>";
+
+      try {
+        const response = await fetch("http://127.0.0.1:5000/get_location_names");
+        const data = await response.json();
+
+        if (data.locations && data.locations.length > 0) {
+          locationSelect.innerHTML = "";
+          data.locations.forEach(function (loc) {
+            const option = document.createElement("option");
+            option.text = loc;
+            locationSelect.appendChild(option);
+          });
+        }
+      } catch (error) {
+        console.error("Error fetching locations:", error);
+        locationSelect.innerHTML = "<option>Could not load locations</option>";
+      }
+    }
+
+    async function onClickedEstimatePrice() {
+      const sqft = document.getElementById("uiSqft").value;
+      const bhk = document.getElementById("uiBHK").value;
+      const bathrooms = document.getElementById("uiBathrooms").value;
+      const location = document.getElementById("uiLocations").value;
+      const priceElement = document.getElementById("uiEstimatedPrice");
+
+      if (!sqft || !bhk || !bathrooms || !location) {
+        priceElement.innerHTML = "Please fill in all fields.";
+        return;
+      }
+
+      try {
+        const response = await fetch("http://127.0.0.1:5000/predict_home_price", {
+          method: "POST",
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+            total_sqft: parseFloat(sqft),
+            location: location,
+            bhk: parseInt(bhk),
+            bath: parseInt(bathrooms)
+          })
+        });
+
+        const data = await response.json();
+
+        if (data.estimated_price) {
+          priceElement.innerHTML = `<span class="text-green-700">Estimated Price: ₹ ${data.estimated_price.toFixed(2)} Lakhs</span>`;
+        } else {
+          priceElement.innerHTML = "Unable to estimate price.";
+        }
+      } catch (error) {
+        console.error("Prediction error:", error);
+        priceElement.innerHTML = "Server error. Try again later.";
+      }
+    }
+  </script>
+
+</body>
+</html>
